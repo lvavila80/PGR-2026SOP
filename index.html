@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Panel de Indicadores</title>
+
+  <style>
+    :root{
+      --verde-principal:#2e7d32;
+      --verde-hover:#1b5e20;
+      --card-bg:#dbf6dd;
+      --txt:#222;
+      --shadow:0 10px 30px rgba(0,0,0,.25);
+      --bg-url:url("https://static.wixstatic.com/media/d8a8ea_b9357c884c7340148ba730949c3b08cb~mv2.jpg/v1/fill/w_506,h_284,al_c,q_80,usm_0.66_1.00_0.01/d8a8ea_b9357c884c7340148ba730949c3b08cb~mv2.jpg");
+    }
+
+    /* Fondo desenfocado */
+    body::before{
+      content:"";
+      position:fixed; inset:0;
+      background:var(--bg-url) center/cover no-repeat;
+      filter:blur(10px);
+      transform:scale(1.06);
+      z-index:-2;
+    }
+    /* Velo para contraste */
+    body::after{
+      content:"";
+      position:fixed; inset:0;
+      background:rgba(0,45,0,.35);
+      z-index:-1;
+    }
+
+    body{
+      margin:0; font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+      color:#fff; display:flex; flex-direction:column; align-items:center;
+      min-height:100vh;
+    }
+
+    /* Header */
+    header{
+      width:100%;
+      background:rgba(255,255,255,.08);
+      backdrop-filter: blur(6px);
+      display:flex; align-items:center; justify-content:space-between;
+      padding:10px 20px; position:fixed; top:0; left:0; z-index:1000;
+      border-bottom:1px solid rgba(255,255,255,.1);
+    }
+    .logo{ flex:1; display:flex; justify-content:center; }
+    header img{ height:56px; filter: drop-shadow(0 4px 10px rgba(0,0,0,.25)); }
+
+    .volver-boton{
+      display:none;
+      background:var(--verde-principal); color:#fff;
+      padding:10px 16px; border:none; border-radius:10px; font-weight:600;
+      cursor:pointer; transition:.25s;
+      box-shadow:0 6px 16px rgba(0,0,0,.25);
+    }
+    .volver-boton:hover{ background:var(--verde-hover); transform: translateY(-1px) scale(1.03); }
+    .volver-boton:active{ transform: translateY(0) scale(.98); }
+
+    /* Main */
+    main{
+      flex:1; width:100%;
+      display:flex; flex-direction:column; align-items:center;
+      margin-top:84px;
+    }
+    h1{
+      font-size:2rem; letter-spacing:.5px; margin:18px auto 6px;
+      background:rgba(255,255,255,.12); padding:10px 22px; border-radius:14px;
+      box-shadow: var(--shadow);
+    }
+
+    /* LISTA DE CARDS -> filas de 2 en desktop, 1 en móvil */
+    .card-list{
+      width:min(1100px, 92%);
+      display:grid;
+      grid-template-columns: repeat(2, minmax(280px, 1fr));
+      gap:26px 28px;
+      justify-items:center;
+      margin:22px 0 44px;
+    }
+    @media (max-width: 760px){
+      .card-list{ grid-template-columns: 1fr; }
+    }
+
+    /* CARD */
+    .card{
+      cursor:pointer; width:100%; max-width:520px;
+      background:linear-gradient(180deg, #ecffef 0%, var(--card-bg) 100%);
+      color:var(--txt); border-radius:16px; overflow:hidden;
+      box-shadow: var(--shadow);
+      transform: translateY(18px); opacity:0;
+      animation: fadeUp .55s forwards;
+      transition: transform .25s ease, box-shadow .25s ease, filter .25s ease;
+    }
+    /* pequeñas demoras para efecto escalonado (hasta 6) */
+    .card:nth-child(1){animation-delay:.10s}
+    .card:nth-child(2){animation-delay:.18s}
+    .card:nth-child(3){animation-delay:.26s}
+    .card:nth-child(4){animation-delay:.34s}
+    .card:nth-child(5){animation-delay:.42s}
+    .card:nth-child(6){animation-delay:.50s}
+
+    .card img{
+      width:100%; height:190px; object-fit:cover; display:block;
+      transition: transform .3s ease;
+      filter:saturate(1.05) contrast(1.02);
+    }
+    .card-body{ padding:18px 22px 26px; }
+    .tag{
+      display:block; font-size:.72rem; letter-spacing:.12em; color:#6c6c6c;
+      margin-bottom:6px; text-transform:uppercase;
+    }
+    .card h3{ font-size:1.16rem; margin:0 0 8px; color:#17321a; }
+    .card p{ font-size:.95rem; margin:0 0 14px; line-height:1.35; color:#2c3a2f; }
+    .autor{ font-size:.8rem; color:var(--verde-principal); font-weight:700; }
+
+    .card:hover{
+      transform: translateY(-8px) scale(1.04);
+      box-shadow: 0 20px 36px rgba(0,0,0,.34);
+      filter: drop-shadow(0 10px 14px rgba(0,0,0,.2));
+    }
+    .card:hover img{ transform: scale(1.08); }
+
+    /* Secciones (Power BI) */
+    section{
+      display:none; width:100vw; height:calc(100vh - 84px);
+      flex-direction:column; align-items:center; overflow:auto;
+    }
+    section.active{ display:flex; }
+
+    iframe{
+      width:min(1600px, 76%);
+      height: calc(100vh - 120px);
+      border:none; border-radius:14px; background:transparent;
+      box-shadow: 0 0 34px rgba(0,0,0,.45);
+      opacity:0; transform: scale(.98) translateY(18px);
+      animation: fadeInIframe .7s forwards;
+      margin: 28px 0 40px;
+    }
+
+    /* Animaciones */
+    @keyframes fadeUp{ to{ opacity:1; transform:translateY(0);} }
+    @keyframes fadeInIframe{ to{ opacity:1; transform:scale(1) translateY(0);} }
+  </style>
+
+  <script>
+    function mostrarSeccion(id){
+      document.querySelectorAll("section").forEach(sec=>sec.classList.remove("active"));
+      document.getElementById(id).classList.add("active");
+      document.getElementById("inicio").style.display="none";
+      document.querySelector(".volver-boton").style.display="inline-block";
+      window.scrollTo({top:0, behavior:"smooth"});
+    }
+    function volverInicio(){
+      document.querySelectorAll("section").forEach(sec=>sec.classList.remove("active"));
+      document.getElementById("inicio").style.display="flex";
+      document.querySelector(".volver-boton").style.display="none";
+      window.scrollTo({top:0, behavior:"smooth"});
+    }
+  </script>
+</head>
+
+<body>
+  <header>
+    <button class="volver-boton" onclick="volverInicio()">← Volver</button>
+    <div class="logo"><img src="logo.png" alt="Logo"></div>
+  </header>
+
+  <main>
+    <!-- PANTALLA DE INICIO -->
+    <div id="inicio" class="inicio" style="display:flex; flex-direction:column; align-items:center;">
+      <h1>Panel de Indicadores</h1>
+
+      <div class="card-list">
+        <!-- Fila 1 (2 cards) -->
+         <!--<article class="card" onclick="mostrarSeccion('alaska')">
+          <img src="Alaska.jpg" alt="Alaska">
+          <div class="card-body">
+            <span class="tag">ALASKA</span>
+            <h3>Indicadores Alaska</h3>
+            <p>Dashboards de producción y comercialización.</p>
+            <small class="autor">SOP</small>
+          </div>
+        </article>-->
+
+        <!-- <article class="card" onclick="mostrarSeccion('climaalaska')">
+          <img src="climaa.jpg" alt="Clima Alaska">
+          <div class="card-body">
+            <span class="tag">ALASKA</span>
+            <h3>Información Climática Alaska</h3>
+            <p>Dashboard de estación climática.</p>
+            <small class="autor">SOP</small>
+          </div>
+        </article>-->
+
+        <!-- Fila 2 (2 cards) -->
+       <!-- <article class="card" onclick="mostrarSeccion('berlin')">
+          <img src="Berlin.jpg" alt="Berlín">
+          <div class="card-body">
+            <span class="tag">BERLÍN</span>
+            <h3>Indicadores Berlín</h3>
+            <p>Dashboards de producción y comercialización.</p>
+            <small class="autor">SOP</small>
+          </div>
+        </article>-->
+
+        <!-- <article class="card" onclick="mostrarSeccion('climabeLive Server: Open with Live Serverrlin')">
+          <img src="climab.jpg" alt="Clima Berlín">
+          <div class="card-body">
+            <span class="tag">BERLÍN</span>
+            <h3>Información Climática Berlín</h3>
+            <p>Dashboard de estación climática.</p>
+            <small class="autor">SOP</small>
+          </div>
+        </article>-->
+
+        <article class="card" onclick="mostrarSeccion('pgr')">
+          <img src="PGR.jpg" alt="PGR">
+          <div class="card-body">
+            <span class="tag">PGR</span>
+            <h3>Avance PGR</h3>
+            <p>Seguimiento al Plan de Gestión de Resultados.</p>
+            <small class="autor">SOP</small>
+          </div>
+        </article>
+      </div>
+    </div>
+
+    <!-- SECCIONES (Power BI) -->
+     <!--<section id="alaska">
+      <iframe
+        title="Dashboard Producción y Comercialización - Alaska"
+        src="https://app.powerbi.com/view?r=eyJrIjoiNDlkNmU0YzEtZWY0Yy00ZTkwLTgwYTMtNjhjNzIyYjgyMGVlIiwidCI6IjU4ZTBmN2ViLWFiZDItNDM3YS05ZTlkLTM1NDBmYjIxNzc2NSJ9"
+        allowfullscreen>
+      </iframe>
+    </section>-->
+
+    <!-- <section id="berlin">
+      <iframe
+        title="Dashboard Producción y Comercialización - Berlín"
+        src="https://app.powerbi.com/view?r=eyJrIjoiOTNhYmIyODgtNDk5Zi00MzUyLWJhNzItYzFhYjhmODA5YWMwIiwidCI6IjU4ZTBmN2ViLWFiZDItNDM3YS05ZTlkLTM1NDBmYjIxNzc2NSJ9"
+        allowfullscreen>
+      </iframe>
+    </section>-->
+
+   <!--  <section id="climaalaska">
+      <iframe
+        title="Dashboard Estación Climática - Alaska"
+        src="https://app.powerbi.com/view?r=eyJrIjoiNDhlYjdhNzYtYmI2YS00NWE1LWJjZWEtZDRjM2YwNjg1N2M3IiwidCI6IjU4ZTBmN2ViLWFiZDItNDM3YS05ZTlkLTM1NDBmYjIxNzc2NSJ9"
+        allowfullscreen>
+      </iframe>
+    </section>
+
+    <section id="climaberlin">
+      <iframe
+        title="Dashboard Estación Climática - Berlín"
+        src="https://app.powerbi.com/view?r=eyJrIjoiMGI1OWQ5M2EtNjIwYi00NmNlLThjNDUtMTMyM2FkNTQ0OGMyIiwidCI6IjU4ZTBmN2ViLWFiZDItNDM3YS05ZTlkLTM1NDBmYjIxNzc2NSJ9"
+        allowfullscreen>
+      </iframe>
+    </section>-->
+
+    <section id="pgr">
+      <iframe
+        title="Dashboard Avance de PGR - 2026"
+        src="https://app.powerbi.com/view?r=eyJrIjoiNGI4ZmIxM2ItOTcxYS00ODgyLWE3MzQtNzc1N2RlODUyZGQ2IiwidCI6IjU4ZTBmN2ViLWFiZDItNDM3YS05ZTlkLTM1NDBmYjIxNzc2NSJ9"
+        allowfullscreen>
+      </iframe>
+    </section>
+  </main>
+</body>
+</html>
